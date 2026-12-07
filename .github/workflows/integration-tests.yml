@@ -11,6 +11,9 @@ jobs:
   integration-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Throwaway credential for the ephemeral CI database only.
+      DB_PASSWORD: ci-ephemeral-db
     
     services:
       docker:
