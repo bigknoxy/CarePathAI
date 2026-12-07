@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for orchestrate endpoint."""
 
+import httpx
 import pytest
 import json
 import os
@@ -126,8 +127,8 @@ class TestOrchestrateEndpoint:
     async def test_fetch_patient_timeout(self):
         """Test patient fetch when C# API times out."""
         with patch("httpx.AsyncClient") as mock_client:
-            mock_client.return_value.__aenter__.return_value.get.side_effect = patch(
-                "httpx.TimeoutException"
+            mock_client.return_value.__aenter__.return_value.get.side_effect = (
+                httpx.TimeoutException("timed out")
             )
 
             with pytest.raises(RuntimeError, match="Timeout fetching patient"):

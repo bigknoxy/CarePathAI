@@ -22,10 +22,7 @@ RUN mkdir -p /root/.cache/huggingface /root/.cache/torch
 COPY carepath_ml/requirements.txt /app/requirements.txt
 
 # Install requirements with PyTorch CPU wheels
-RUN pip install --no-cache-dir \
-    torch==2.1.0 \
-    torchvision==0.16.0 \
-    -f https://download.pytorch.org/whl/cpu/
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 
 RUN pip install --no-cache-dir -r requirements.txt
 
@@ -41,6 +38,16 @@ RUN mkdir -p /app/data/synthetic /app/data/faiss
 
 # Set correct working directory for data
 ENV CAREPATH_DATA_DIR=/app/data
+
+# Run as an unprivileged user
+ARG UID=1001
+ARG GID=1001
+RUN groupadd --gid ${GID} carepath \
+    && useradd --uid ${UID} --gid ${GID} --create-home carepath \
+    && mkdir -p /cache \
+    && chown -R carepath:carepath /app /cache
+ENV HF_HOME=/cache
+USER carepath
 
 # Set entrypoint to basic main for now
 ENTRYPOINT ["python", "/app/basic_main.py"]

@@ -114,7 +114,9 @@ class TestEmbedEndpoint:
         """Test embed endpoint when model is not available."""
         self.app.state.model = None
 
-        response = self.client.post("/api/v1/embed", json={"text": "Hello world"})
+        # Simulate an environment without sentence_transformers installed
+        with patch.dict(sys.modules, {"sentence_transformers": None}):
+            response = self.client.post("/api/v1/embed", json={"text": "Hello world"})
 
         # Should return 500 due to missing sentence_transformers library in test env
         # but in a real environment it would return 503
@@ -130,8 +132,9 @@ class TestEmbedEndpoint:
         if hasattr(self.app.state, "model"):
             delattr(self.app.state, "model")
 
-        # Mock the dynamic import more carefully - test doesn't work well with importlib patches
-        response = self.client.post("/api/v1/embed", json={"text": "Hello world"})
+        # Simulate an environment without sentence_transformers installed
+        with patch.dict(sys.modules, {"sentence_transformers": None}):
+            response = self.client.post("/api/v1/embed", json={"text": "Hello world"})
 
         # Should fail due to missing sentence_transformers
         assert response.status_code == 500

@@ -16,7 +16,7 @@ jobs:
     
     - name: Build ML service image
       run: |
-        docker-compose build ml
+        docker compose build ml
     
     - name: Run ML tests in container
       run: |

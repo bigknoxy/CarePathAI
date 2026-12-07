@@ -37,11 +37,30 @@ public class PatientsControllerTests : IClassFixture<WebApplicationFactory<Progr
 
     public PatientsControllerTests(WebApplicationFactory<Program> factory)
     {
-        _factory = factory;
+        // The service resolves its default data directory relative to the working
+        // directory, which is the test output folder. Point it at the repo data.
+        var dataDir = LocateSyntheticDataDirectory();
+        _factory = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("CAREPATH_DATA_DIR", dataDir));
+    }
+
+    private static string LocateSyntheticDataDirectory()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            var candidate = Path.Combine(dir.FullName, "carepath_ml", "data", "synthetic");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("carepath_ml/data/synthetic not found above test output directory");
     }
 
     [Fact]
-    public async Task GetPatients_ReturnsTwoPatients()
+    public async Task GetPatients_ReturnsSyntheticPatients()
     {
         // Arrange
         var client = _factory.CreateClient();
@@ -56,7 +75,7 @@ public class PatientsControllerTests : IClassFixture<WebApplicationFactory<Progr
         var content = await response.Content.ReadAsStringAsync();
         Assert.Contains("\"id\":1", content);
         Assert.Contains("\"id\":2", content);
-        Assert.Contains("\"firstName\":\"John\"", content);
+        Assert.Contains("\"firstName\":\"Priya\"", content);
         Assert.Contains("\"firstName\":\"Jane\"", content);
     }
 }
