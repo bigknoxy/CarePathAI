@@ -22,4 +22,5 @@ COPY --from=publish /app/publish .
 EXPOSE 5001
 ENV ASPNETCORE_URLS=http://+:5001
 ENV ASPNETCORE_ENVIRONMENT=Production
+USER app
 ENTRYPOINT ["dotnet", "CarePath.UI.dll"]

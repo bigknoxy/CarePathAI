@@ -16,29 +16,43 @@ jobs:
     
     - name: Build ML service image
       run: |
-        docker-compose build ml
+        docker compose build ml
     
+    - name: Prepare model cache
+      run: mkdir -p ml_cache
+
+    # The image ENTRYPOINT starts the API server, so override it for one-off
+    # commands; otherwise the container never exits. The package is mounted at
+    # /app/carepath_ml so `import carepath_ml` resolves.
     - name: Run ML tests in container
       run: |
         docker run --rm \
-          -v $(pwd)/carepath_ml:/app \
+          --user "$(id -u):$(id -g)" \
+          --entrypoint python \
+          -v $(pwd)/carepath_ml:/app/carepath_ml \
           -v $(pwd)/ml_cache:/cache \
+          -w /app/carepath_ml \
           -e TRANSFORMERS_CACHE=/cache \
           -e HF_HOME=/cache \
           -e SENTENCE_TRANSFORMERS_HOME=/cache/sentence-transformers \
           carepathai_ml \
-          python -m pytest tests/ -v
+          -m pytest tests/ -v
     
     - name: Run ingestion script in container
       run: |
         docker run --rm \
-          -v $(pwd)/carepath_ml:/app \
+          --user "$(id -u):$(id -g)" \
+          --entrypoint python \
+          -v $(pwd)/carepath_ml:/app/carepath_ml \
           -v $(pwd)/ml_cache:/cache \
+          -w /app/carepath_ml \
           -e TRANSFORMERS_CACHE=/cache \
           -e HF_HOME=/cache \
           -e SENTENCE_TRANSFORMERS_HOME=/cache/sentence-transformers \
           carepathai_ml \
-          python scripts/ingest_embeddings.py
+          scripts/ingest_embeddings.py \
+          --input_dir /app/carepath_ml/data/synthetic \
+          --output_dir /app/carepath_ml/data/faiss
     
     - name: Test ML service health endpoint
       run: |

@@ -17,9 +17,17 @@ RUN dotnet publish "CarePath.Api.csproj" -c Release -o /app/publish /p:UseAppHos
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+
+# Apply pending Debian security updates to the runtime base (libpam, libzstd, zlib)
+USER root
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY --from=publish /app/publish .
 EXPOSE 5000
 ENV ASPNETCORE_URLS=http://+:5000
 ENV ASPNETCORE_ENVIRONMENT=Production
+USER app
 ENTRYPOINT ["dotnet", "CarePath.Api.dll"]
